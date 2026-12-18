@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Otamatone po polsku</title>
+<meta name="description" content="Nauka gry na Otamatone po polsku: stroik na żywo, oznaczanie nut na gryfie z pomocą mikrofonu, melodie do grania razem z aplikacją i plan ćwiczeń. Działa bez internetu.">
+<meta name="version" content="1.0.0">
+<meta name="theme-color" content="#f1f3f8">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Otamatone">
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script>
+  // theme before first paint, so a dark-mode phone never flashes white
+  try { var t = JSON.parse(localStorage.getItem('otamatone.v1') || '{}').prefs.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#view" onclick="event.preventDefault(); document.getElementById('view').focus();">Przejdź do treści</a>
+<header class="appbar">
+  <a class="brand" href="#/" aria-label="Otamatone po polsku, ekran Start">
+    <img src="icons/icon.svg" alt="" width="32" height="32">
+    <span>Otamatone <small>po polsku</small></span>
+  </a>
+  <span class="ver" id="version"></span>
+  <a class="icon-btn" href="#/ustawienia" aria-label="Ustawienia" data-tab="ustawienia">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+  </a>
+</header>
+<nav class="nav" aria-label="Główne">
+  <a href="#/" data-tab="start"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Start</span></a>
+  <a href="#/stroik" data-tab="stroik"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.3"/></svg><span>Stroik</span></a>
+  <a href="#/melodie" data-tab="melodie"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Melodie</span></a>
+  <a href="#/poradnik" data-tab="poradnik"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Poradnik</span></a>
+</nav>
+<main id="view" tabindex="-1">
+  <noscript><div class="card"><h1>Włącz JavaScript</h1><p>Ta aplikacja potrzebuje JavaScriptu, żeby działać.</p></div></noscript>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="sr" class="vh" aria-live="polite"></div>
+<dialog id="dialog"></dialog>
+<script type="module" src="js/app.js"></script>
+<script nomodule>document.getElementById('view').innerHTML = '<div class="card"><h1>Za stara przeglądarka</h1><p>Otwórz tę stronę w aktualnym Chrome albo Safari.</p></div>';</script>
+</body>
+</html>
