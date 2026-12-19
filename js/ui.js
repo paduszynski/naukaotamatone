@@ -1,4 +1,4 @@
-// Small DOM helpers and shared widgets (toast, dialog, meter, stem diagram, segmented control).
+// Small DOM helpers and shared widgets (toast, dialog, tuning meter, segmented control).
 import { NAMES, SOLFEGE } from './pitch.js';
 import { state, MAP_NOTES } from './store.js';
 
@@ -91,54 +91,25 @@ export function seg(options, current, onPick, label) {
 }
 
 // ---------- Tuning meter ----------
-// A horizontal scale from -50 to +50 cents with a needle and a "clean" zone.
-export function meterHTML(id) {
-  return html`<div class="meter idle" id="${id}" aria-hidden="true">
-    <div class="meter-scale"><span class="meter-zone"></span><span class="meter-mid"></span><span class="meter-needle"></span></div>
+// An arc from -50 to +50 cents with a needle and a "clean" zone (±10 cents) at the top.
+export function meterHTML(id, compact = false) {
+  return html`<div class="meter idle${compact ? ' compact' : ''}" id="${id}" aria-hidden="true">
+    <svg class="gauge" viewBox="0 0 200 112">
+      <path class="g-track" d="M20 100 A80 80 0 0 1 180 100"/>
+      <path class="g-zone" d="M77.9 23.1 A80 80 0 0 1 122.1 23.1"/>
+      <path class="g-ticks" d="M21.2 86.1 l9.8 1.7 M48.6 38.7 l6.4 7.7 M100 20 v10 M151.4 38.7 l-6.4 7.7 M178.8 86.1 l-9.8 1.7"/>
+      <g class="g-needle"><path d="M100 100 L97 98 L100 28 L103 98 Z"/><circle cx="100" cy="100" r="7"/></g>
+    </svg>
     <div class="meter-labels"><span>za nisko</span><span>czysto</span><span>za wysoko</span></div>
   </div>`;
 }
 export function setMeter(el, cents, good, active = true) {
   if (!el) return;
-  const needle = el.querySelector('.meter-needle');
+  const needle = el.querySelector('.g-needle');
   const c = Math.max(-50, Math.min(50, cents || 0));
-  needle.style.left = (50 + c) + '%';
-  needle.classList.toggle('good', !!good && active);
+  needle.style.transform = `rotate(${(active ? c : 0) * 1.6}deg)`;
+  el.classList.toggle('good', !!good && active);
   el.classList.toggle('idle', !active);
-}
-
-// ---------- Stem diagram ----------
-// The tape along the stem: marks for the map notes, spacing shrinking toward the head like a string.
-// pointer: relative midi (C4 = 60 scale) of what is sounding now, or null.
-const STEM_LO = mapMidi('G-') - 1, STEM_HI = mapMidi('G+') + 1, STEM_W = 600;
-const pos = rel => { const f = r => 1 - Math.pow(2, -(r - STEM_LO) / 12); return f(rel) / f(STEM_HI); };
-export function stemSVG({ highlight = null, compact = false } = {}) {
-  const W = STEM_W, H = compact ? 104 : 116, y = 34, th = 22;
-  let marks = '';
-  MAP_NOTES.forEach((n, i) => {
-    const x = 20 + pos(mapMidi(n)) * (W - 40);
-    const done = !!state.map.marks[n];
-    const cls = (done ? 'done' : 'todo') + (highlight === n ? ' hl' : '');
-    const up = i % 2 === 0;
-    marks += `<g class="mk ${cls}" data-n="${n}"><line x1="${x.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y + th}"/>` +
-      `<text x="${x.toFixed(1)}" y="${up ? y - 8 : y + th + 21}">${esc(mapLabel(n))}</text></g>`;
-  });
-  return raw(`<svg class="stem" viewBox="0 0 ${W} ${H}" role="img" aria-label="Taśma na gryfie z oznaczonymi nutami">
-    <rect class="strip" x="10" y="${y}" width="${W - 20}" height="${th}" rx="4"/>
-    ${marks}
-    <g class="ptr" style="display:none"><path d="M0 ${y + th + 3} l-8 12 h16 z"/><line x1="0" y1="${y}" x2="0" y2="${y + th}"/></g>
-    <text class="cap" x="10" y="${H - 4}">ogonek · niskie</text>
-    <text class="cap end" x="${W - 10}" y="${H - 4}">główka · wysokie</text>
-  </svg>`);
-}
-export function setStemPointer(svg, rel) {
-  if (!svg) return;
-  const p = svg.querySelector('.ptr');
-  if (rel == null || !isFinite(rel)) { p.style.display = 'none'; return; }
-  const W = STEM_W;
-  const r = Math.max(STEM_LO, Math.min(STEM_HI, rel));
-  p.style.display = '';
-  p.setAttribute('transform', `translate(${(20 + pos(r) * (W - 40)).toFixed(1)},0)`);
 }
 
 // ---------- Stars ----------
@@ -168,6 +139,8 @@ const ICONS = {
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   skip: '<path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/>',
   restart: '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/>',
-  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  oto: '<rect x="10" y="2.5" width="4.5" height="12" rx="2.25"/><circle cx="12.2" cy="18" r="3.6"/><path d="M14.5 4c2 .2 3.3 1.3 3.5 3"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>'
 };
 export const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`);

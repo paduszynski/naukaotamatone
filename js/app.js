@@ -16,13 +16,13 @@ import editor from './views/editor.js';
 import guide from './views/guide.js';
 import settings from './views/settings.js';
 import echo from './views/echo.js';
+import play from './views/play.js';
 
 load();
 applyTheme();
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
-const ROUTES = { '': home, stroik: tuner, mapa, melodie: songs, melodia: song, edytor: editor, poradnik: guide, ustawienia: settings, echo };
-const NAV = { '': 'start', stroik: 'stroik', mapa: 'stroik', melodie: 'melodie', melodia: 'melodie', edytor: 'melodie', echo: 'melodie', poradnik: 'poradnik', ustawienia: 'ustawienia' };
+const ROUTES = { '': home, stroik: tuner, mapa, melodie: songs, melodia: song, edytor: editor, poradnik: guide, ustawienia: settings, echo, zagraj: play };
+const NAV = { '': 'start', stroik: 'stroik', mapa: 'stroik', melodie: 'melodie', melodia: 'melodie', edytor: 'melodie', echo: 'melodie', zagraj: 'zagraj', poradnik: 'poradnik', ustawienia: 'ustawienia' };
 
 let current = null;
 const viewEl = $('#view');
@@ -47,6 +47,7 @@ function remember(name, params, view) {
   else if (name === 'poradnik') label = 'Poradnik' + (params[0] ? ' · ' + ({ start: 'Pierwsze 10 minut', nuty: 'Oznacz nuty', granie: 'Sposoby grania', melodie: 'Melodie', plan: 'Plan na dwa tygodnie', pomoc: 'Gdy coś nie działa' }[params[0]] || '') : '');
   else if (name === 'edytor') label = 'Moja melodia (edycja)';
   else if (name === 'echo') label = 'Powtórz za mną';
+  else if (name === 'zagraj') label = 'Zagraj na ekranie';
   if (label) { state.last = { route: location.hash, label, at: Date.now() }; save(); }
   void view;
 }

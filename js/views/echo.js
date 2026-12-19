@@ -41,7 +41,7 @@ export default {
         <div class="echo-tiles" id="e-tiles"></div>
         <div class="verdict" id="e-verdict">&nbsp;</div>
         <p class="hint" id="e-hint">${canListen() ? 'Dotknij „Zagraj nuty”. Za pierwszym razem przeglądarka zapyta o mikrofon.' : 'Tutaj mikrofon nie działa, a ta zabawa go potrzebuje.'}</p>
-        ${meterHTML('e-meter')}
+        ${meterHTML('e-meter', true)}
         <div class="row wrap">
           <button type="button" class="btn primary big" id="e-go">${icon('play')}<span>Zagraj nuty</span></button>
           <button type="button" class="btn" id="e-show">Pokaż nuty</button>

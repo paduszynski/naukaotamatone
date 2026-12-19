@@ -7,6 +7,7 @@ const BUILTIN_IDS = SONGS.map(s => s.id);
 const KEY = 'otamatone.v1';
 const OLD_KEYS = ['otamatone-deluxe-przewodnik-v1']; // the first one-page guide
 
+export const OTO_COLORS = ['pink', 'white', 'black', 'blue'];
 export const MAP_NOTES = ['G-', 'A-', 'H-', 'C', 'D', 'E', 'F', 'G', 'A', 'H', 'C+', 'D+', 'E+', 'F+', 'G+'];
 
 function fresh() {
@@ -18,7 +19,7 @@ function fresh() {
     songs: {},                      // id -> { stars, best, plays, last, pos }
     custom: [],                     // [{ id, title, bars }]
     practice: {},                   // 'YYYY-MM-DD' -> seconds of sound heard while listening
-    prefs: { tempo: 84, solfege: false, theme: 'auto', tolerance: 35, hold: false, volume: 0.7, hidden: false, lyrics: true },
+    prefs: { tempo: 84, solfege: false, theme: 'dark', color: 'pink', tolerance: 35, hold: false, volume: 0.7, hidden: false, lyrics: true, snap: false },
     last: null,                     // { route, label, at }
     drafts: {},                     // melodies being written: id ('nowa' or a custom id) -> { title, bars }
     dismissed: {},                  // one-off hints the user closed
@@ -68,7 +69,9 @@ function sanitize(s) {
   clean.last = s && obj(s.last) && typeof s.last.route === 'string' && /^#\/[\w\/%-]{0,80}$/.test(s.last.route)
     ? { route: s.last.route, label: String(s.last.label || '').slice(0, 80), at: num(s.last.at, 0, 1e14, 0) } : null;
   clean.prefs.volume = num(clean.prefs.volume, 0.1, 1, 0.7);
-  if (!['auto', 'light', 'dark'].includes(clean.prefs.theme)) clean.prefs.theme = 'auto';
+  // 1.0 had 'auto' (follow the phone); since 1.1 the warm dark look is the default
+  if (!['light', 'dark'].includes(clean.prefs.theme)) clean.prefs.theme = 'dark';
+  if (!OTO_COLORS.includes(clean.prefs.color)) clean.prefs.color = 'pink';
   if (!['low', 'mid', 'hi'].includes(clean.map.range)) clean.map.range = 'mid';
   clean.map.lowest = typeof clean.map.lowest === 'number' && clean.map.lowest > 20 && clean.map.lowest < 110 ? clean.map.lowest : null;
   clean.map.marks = {}; clean.map.skipped = {};

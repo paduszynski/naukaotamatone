@@ -11,6 +11,8 @@ import { html, mount, $, $$, icon, meterHTML, setMeter, starsHTML, seg, noteName
 import { tileLabel, spokenLabel, plural } from '../music.js';
 import { micPanel } from './micpanel.js';
 import { marksDone } from './mapa.js';
+import { createLane } from '../lane.js';
+import { noteColor } from '../stem.js';
 
 const TEMPOS = [{ value: 60, label: 'Wolno' }, { value: 84, label: 'Średnio' }, { value: 112, label: 'Szybko' }];
 const HOLD_MS = 110;       // the right note must sound this long to count
@@ -53,14 +55,18 @@ export default {
     const runN = run ? playableIndex(song, run.pos) + 1 : 0;
     mount(el, html`
       <div class="song-layout">
-        <div class="song-main">
-          <header class="view-head">
+          <header class="view-head s-head">
             <a class="back" href="#/melodie">${icon('back')}<span>Melodie</span></a>
             <div class="row between top"><h1>${song.title}</h1>${starsHTML(rec.stars || 0)}</div>
             <p class="soft">${song.custom ? `Moja melodia · ${song.playable} ${plural(song.playable, 'nuta', 'nuty', 'nut')}` : song.meta}</p>
             ${song.tip ? html`<p class="tip">${song.tip}</p>` : ''}
             ${song.errors.length ? html`<p class="notice warn">Pomijam zapisy, których nie rozumiem: ${song.errors.join(' ')}</p>` : ''}
           </header>
+
+          <section class="card lane-card" aria-label="Melodia na gryfie">
+            <div class="lane" id="s-lane"></div>
+            <p class="small soft lane-note">Kafelki płyną na wysokości swojej kreski na gryfie. Dotknij kafelka, żeby go usłyszeć.</p>
+          </section>
 
           <section class="card controls">
             ${song.playable ? html`<div class="row wrap">
@@ -99,7 +105,6 @@ export default {
           </section>
 
           <section class="card result" id="s-result" hidden></section>
-        </div>
 
         <section class="card sheet">
           <div class="row between"><h2>Nuty</h2>${song.notes.some(n => n.syl) ? html`<label class="switch small"><input type="checkbox" id="s-lyrics" ${state.prefs.lyrics ? 'checked' : ''}><span>Słowa</span></label>` : ''}</div>
@@ -120,6 +125,7 @@ export default {
       b.className = 'note tape' + (n.midi === null ? ' rest' : '');
       b.dataset.i = i;
       b.style.setProperty('--b', n.beats);
+      if (n.midi !== null) b.style.setProperty('--c', noteColor(n.midi));
       b.setAttribute('aria-label', spokenLabel(n) + (n.beats !== 1 ? `, ${String(n.beats).replace('.', ',')} ${Number.isInteger(n.beats) ? plural(n.beats, 'miara', 'miary', 'miar') : 'miary'}` : ''));
       const lab = document.createElement('span');
       lab.className = 'nl';
@@ -131,9 +137,16 @@ export default {
     });
     this.tiles = $$('.note', bars);
     if (run) this.tiles.forEach((t, i) => { if (i < run.pos) t.classList.add('past'); });
+    const hasLyrics = song.notes.some(n => n.syl);
+    this.lane = createLane($('#s-lane', el), song, {
+      lyrics: state.prefs.lyrics && hasLyrics,
+      onTap: i => { const n = song.notes[i]; if (n && n.midi !== null) tone(n.midi - 60 + state.map.base, Math.min(1.2, 0.35 + n.beats * 0.3)); }
+    });
+    this.lane.at(run ? run.pos : 0, false);
+    this.lane.sync(this.tiles);
 
     const lyr = $('#s-lyrics', el);
-    if (lyr) lyr.addEventListener('change', () => { state.prefs.lyrics = lyr.checked; save(); bars.classList.toggle('lyrics', lyr.checked); });
+    if (lyr) lyr.addEventListener('change', () => { state.prefs.lyrics = lyr.checked; save(); bars.classList.toggle('lyrics', lyr.checked); this.lane.lyrics(lyr.checked); });
 
     $('#s-tempo', el).replaceWith(seg(TEMPOS, TEMPOS.some(t => t.value === state.prefs.tempo) ? state.prefs.tempo : 84, v => {
       state.prefs.tempo = v; save();
@@ -182,27 +195,19 @@ export default {
     const from = this.playing ? this.idx : 0;
     const ok = playMelody(song.notes, state.prefs.tempo, {
       from, transpose: state.map.base - 60,
-      onNote: i => { this.tiles.forEach(t => t.classList.remove('on')); this.tiles[i].classList.add('on'); this.follow(this.tiles[i]); },
+      onNote: i => { this.tiles.forEach(t => t.classList.remove('on')); this.tiles[i].classList.add('on'); this.lane.flow(i, state.prefs.tempo); this.lane.sync(this.tiles); },
       onEnd: () => {
         this.tiles.forEach(t => t.classList.remove('on'));
+        this.lane.stopFlow();
+        this.lane.sync(this.tiles);
+        this.lane.live(null);
+        if (!this.playing) this.lane.at(0);
         if (btn) mount(btn, html`${icon('play')}<span>Posłuchaj</span>`);
         if (this.playing) this.showTarget();
       }
     });
     if (!ok) { toast('Ta przeglądarka nie odtwarza dźwięku.'); return; }
     if (btn) mount(btn, html`${icon('stop')}<span>Zatrzymaj</span>`);
-  },
-
-  // Scrolls just enough to keep a tile visible below the sticky play panel and above the nav
-  follow(tile) {
-    const r = tile.getBoundingClientRect();
-    const panel = this.playing ? $('#s-panel', this.el) : null;
-    const sticky = panel && getComputedStyle(panel).position === 'sticky';
-    const top = sticky ? panel.getBoundingClientRect().bottom + 8 : 70;
-    const navH = window.innerWidth < 960 ? 80 : 10;
-    const bottom = window.innerHeight - navH;
-    if (r.top < top) window.scrollBy({ top: r.top - top - 10, behavior: 'smooth' });
-    else if (r.bottom > bottom) window.scrollBy({ top: r.bottom - bottom + 10, behavior: 'smooth' });
   },
 
   // ---------- play along ----------
@@ -226,6 +231,7 @@ export default {
     this.hold = 0; this.wrong = 0; this.lastNow = 0; this.wrongNote = null; this.linger = null; this.wait = 0;
     this.startedAt = Date.now();
     this.tiles.forEach((t, i) => { t.classList.remove('hit', 'miss', 'cur', 'past'); if (i < this.idx) t.classList.add(saved ? 'hit' : 'past'); });
+    this.lane.at(this.idx, false);
     this.el.classList.add('is-playing');
     $('#s-panel', this.el).hidden = false;
     $('#s-result', this.el).hidden = true;
@@ -282,7 +288,13 @@ export default {
     if (!n) return;
     const tile = this.tiles[this.idx];
     tile.classList.add('cur');
-    mount($('#p-note', this.el), html`${tileLabel(n)}`);
+    this.lane.at(this.idx);
+    this.lane.target(state.prefs.hidden ? null : n.midi);
+    this.lane.sync(this.tiles);
+    const big = $('#p-note', this.el);
+    mount(big, html`${tileLabel(n)}`);
+    big.style.setProperty('--c', noteColor(n.midi));
+    big.classList.add('lit');
     const next = notes.slice(this.idx + 1).filter(x => x.midi !== null).slice(0, 3);
     mount($('#p-next', this.el), html`${next.length ? 'potem ' : ''}${next.map(x => html`<span class="tape mini">${tileLabel(x)}</span>`)}`);
     const done = playableIndex(this.song, this.idx);
@@ -295,7 +307,6 @@ export default {
     }
     setMeter($('#p-meter', this.el), 0, false, false);
     announce(`Nuta ${done + 1}: ${spokenLabel(n)}`);
-    requestAnimationFrame(() => this.follow(tile));
   },
 
   persistRun() {
@@ -317,6 +328,7 @@ export default {
     if (r.muted) { this.hold = 0; return; }
     if (!r.voiced) {
       // a re-press is decided by the tracker (r.onset); a muffled moment (wah) is not one
+      this.lane.live(null);
       this.hold = 0;
       this.wrong = 0;
       setMeter(meter, 0, false, false);
@@ -327,6 +339,7 @@ export default {
     const near = nearestOfClass(target, r.midi);
     const cents = Math.round((r.midi - near) * 100);
     const match = Math.abs(cents) <= state.prefs.tolerance;
+    if (!state.prefs.hidden) this.lane.live(r.midi - state.map.base + 60, match);
     if (match) {
       this.wrong = 0;
       if (this.needOnset) {
@@ -418,6 +431,9 @@ export default {
     this.el.classList.remove('is-playing');
     $('#s-panel', this.el).hidden = true;
     this.tiles.forEach(t => t.classList.remove('cur'));
+    this.lane.sync(this.tiles);
+    this.lane.target(null);
+    this.lane.live(null);
     if (counted && stars) chime();
     const pct = total ? Math.round(this.clean / total * 100) : 0;
     const secs = Math.round((Date.now() - this.startedAt) / 1000);
@@ -450,6 +466,7 @@ export default {
 
   leave() {
     stopMelody();
+    if (this.lane) { this.lane.destroy(); this.lane = null; }
     if (this.playing) this.persistRun();
     this.playing = false;
     if (this.el) this.el.classList.remove('is-playing');

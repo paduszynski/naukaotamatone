@@ -1,6 +1,8 @@
 // Start: one clear "what next", the way back to whatever was going on last time, and the overall path.
 import { state, save, today, streak } from '../store.js';
-import { html, mount, $, icon, mapLabel } from '../ui.js';
+import { html, raw, mount, $, icon, mapLabel } from '../ui.js';
+import { otamatoneSVG, setMouth } from '../stem.js';
+import { tone } from '../audio.js';
 import { CHECKS, countDone, planAction, planText } from './guide.js';
 import { marksDone, marksTotal, nextTarget } from './mapa.js';
 import { totalStars, getSong } from '../library.js';
@@ -8,6 +10,19 @@ import { SONGS } from '../songs.js';
 import { plural } from '../music.js';
 import { install } from '../install.js';
 import { playableIndex } from './song.js';
+
+// December and the first days of January get a little snow and the Christmas melodies up front
+export function winter(d = new Date()) { return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); }
+const WINTER_SONGS = ['jingle', 'wewish', 'cicha'];
+
+function snow() {
+  let s = '';
+  for (let i = 0; i < 16; i++) {
+    const left = (i * 61 % 100) + (i % 3) * 1.7, dur = 7 + (i * 7 % 6), delay = -(i * 1.3 % dur), size = 3 + (i % 3) * 1.5;
+    s += `<i style="left:${left.toFixed(1)}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay.toFixed(1)}s"></i>`;
+  }
+  return `<div class="snow" aria-hidden="true">${s}</div>`;
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -77,25 +92,36 @@ export default {
     if (last && last.route.startsWith('#/edytor/')) lastOk = lastOk && Object.keys(state.drafts).length > 0;
     const inst = install.available() && !state.dismissed.install;
     const iosHint = install.iosHint() && !state.dismissed.install;
+    const isWinter = winter();
 
     mount(el, html`
       <div class="home-grid">
         <div class="home-col">
-          <header class="view-head hero">
-            <p class="eyebrow">Otamatone · nauka gry po polsku</p>
+          <header class="hero-card">
+            ${raw(isWinter ? snow() : '')}
+            <button type="button" class="hero-art" id="h-sing" aria-label="Posłuchaj, jak śpiewa Otamatone">${otamatoneSVG({ lo: 55, hi: 80, height: 250, label: 'Otamatone' })}</button>
+            <div class="hero-text">
+            <p class="eyebrow">${isWinter ? 'Zimowe granie na Otamatone' : 'Otamatone · nauka gry po polsku'}</p>
             <h1>${greeting()}!</h1>
+            ${anyData ? html`<p class="lede">${mins ? 'Dobrze Ci idzie. Gramy dalej?' : 'Gotowe do grania?'}</p>` : html`<p class="lede">Stroik, kreski na gryfie i melodie, które grasz razem z aplikacją. Postęp zapisuje się sam.</p>`}
+            </div>
             ${anyData ? html`<div class="stats">
               <div class="stat"><b>${mins}</b><span>${plural(mins, 'minuta', 'minuty', 'minut')} grania dziś</span></div>
               <div class="stat"><b>${st}</b><span>${st === 1 ? 'dzień' : 'dni'} z rzędu</span></div>
               <div class="stat"><b>${stars}</b><span>${plural(stars, 'gwiazdka', 'gwiazdki', 'gwiazdek')}</span></div>
-            </div>` : html`<p class="lede">Stroik, oznaczanie nut na gryfie i melodie, które grasz razem z aplikacją. Wszystko zapisuje się w tym telefonie, więc możesz przerwać i wrócić w dowolnym momencie.</p>`}
+            </div>` : ''}
           </header>
+
           <a class="card next-card" href="${next.href}">
             <span class="small soft">Co dalej?</span>
             <span class="next-title">${next.title}</span>
             <span>${next.desc}</span>
             <span class="btn primary big">${icon(next.ic)}<span>${next.cta}</span></span>
           </a>
+          ${isWinter ? html`<section class="card winter">
+            <div class="row"><span class="continue-ic">${icon('snow')}</span><div><b>Na święta</b><p class="small soft">Zimowe melodie do zagrania przy choince.</p></div></div>
+            <div class="row wrap pills">${WINTER_SONGS.map(id => getSong(id)).filter(Boolean).map(s => html`<a class="pill" href="#/melodia/${s.id}">${s.title.replace(', refren', '')}</a>`)}</div>
+          </section>` : ''}
           ${lastOk ? html`<a class="card continue small-card" href="${last.route}">
             <span class="continue-ic">${icon('restart')}</span>
             <span><span class="small soft">Ostatnio otwarte</span><br><b>${lastLabel}</b></span>
@@ -122,7 +148,7 @@ export default {
             <a class="tile" href="#/melodie">${icon('music')}<b>Melodie</b><span class="small soft">${stars} ★ zdobyte</span></a>
             <a class="tile" href="#/echo">${icon('ear')}<b>Powtórz za mną</b><span class="small soft">Zabawa na słuch</span></a>
             <a class="tile" href="#/edytor/nowa">${icon('plus')}<b>Moja melodia</b><span class="small soft">Wpisz literami</span></a>
-            <a class="tile" href="#/poradnik">${icon('book')}<b>Poradnik</b><span class="small soft">Krok po kroku</span></a>
+            <a class="tile" href="#/zagraj">${icon('oto')}<b>Na ekranie</b><span class="small soft">Zagraj palcem</span></a>
           </section>
           ${inst ? html`<section class="card install">
             <p><b>Zainstaluj aplikację.</b> Będzie pod ręką na ekranie głównym i zadziała też bez internetu.</p>
@@ -136,8 +162,17 @@ export default {
     `);
     const ib = $('#h-install', el);
     if (ib) ib.addEventListener('click', async () => { await install.prompt(); this.render(el); });
+    const art = $('#h-sing', el);
+    art.addEventListener('click', () => {
+      const svg = art.querySelector('svg');
+      const b = state.map.base;
+      [0, 4, 7, 12].forEach((k, i) => setTimeout(() => { tone(b + k, i === 3 ? 0.5 : 0.16); setMouth(svg, 1); }, i * 150));
+      clearTimeout(this.mouthTimer);
+      art.classList.add('singing');
+      this.mouthTimer = setTimeout(() => { setMouth(svg, 0); art.classList.remove('singing'); }, 1150);
+    });
     const nb = $('#h-noinst', el);
     if (nb) nb.addEventListener('click', () => { state.dismissed.install = true; save(); this.render(el); });
   },
-  leave() {}
+  leave() { clearTimeout(this.mouthTimer); }
 };

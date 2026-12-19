@@ -5,7 +5,8 @@ import { onReading, stopMic, startMic, canListen, micStatus } from '../mic.js';
 import { tone, startDrone, stopDrone, chime } from '../audio.js';
 import { nearestOfClass } from '../pitch.js';
 import { state, save, saveNow, MAP_NOTES } from '../store.js';
-import { html, mount, $, $$, icon, meterHTML, setMeter, stemSVG, setStemPointer, mapLabel, mapMidi, noteName, confirmBox, seg, toast, announce } from '../ui.js';
+import { html, mount, $, $$, icon, meterHTML, setMeter, mapLabel, mapMidi, noteName, confirmBox, seg, toast, announce } from '../ui.js';
+import { tapeSVG, setFinger, setTarget, setMouth, noteColor } from '../stem.js';
 import { prevRoute } from '../nav.js';
 import { micPanel } from './micpanel.js';
 import { describe } from './tuner.js';
@@ -50,7 +51,7 @@ export default {
         <section class="card wizard" id="m-wiz"></section>
         <section class="card">
           <div class="row between"><h2>Twoja taśma</h2><span class="count" id="m-count"></span></div>
-          <div class="stem-wrap" id="m-stem"></div>
+          <div class="oto-col center" id="m-stem"></div>
           <div class="chips" id="m-chips" role="group" aria-label="Nuty do oznaczenia"></div>
           <p class="small soft">Dotknij nuty, żeby do niej przejść albo oznaczyć ją jeszcze raz.</p>
         </section>
@@ -90,7 +91,10 @@ export default {
     if (this.phase === 'note' && !this.target) this.target = target;
     if (this.phase === 'note' && !this.target) this.phase = 'done';
     // stem + chips
-    mount($('#m-stem', el), stemSVG({ highlight: this.phase === 'note' ? this.target : null }));
+    const inWizard = this.phase === 'note' && canListen();
+    const stemBox = $('#m-stem', el);
+    stemBox.hidden = inWizard;
+    mount(stemBox, inWizard ? '' : tapeSVG({ height: 380, highlight: this.phase === 'note' || this.phase === 'marked' ? this.target : null }));
     this.stem = $('#m-stem svg', el);
     $('#m-count', el).textContent = `${marksDone()} z ${marksTotal()}`;
     const chips = $('#m-chips', el);
@@ -164,21 +168,26 @@ export default {
       const mic = canListen();
       mount(wiz, html`
         <p class="step-no">Nuta ${idx + 1} z ${MAP_NOTES.length}</p>
-        <div class="target-row">
-          <div class="big-note tape">${mapLabel(n)}</div>
-          <div>
-            <h2>Znajdź ${mapLabel(n)}</h2>
-            <p>${where}</p>
-          </div>
-        </div>
         ${mic ? html`
-          <div class="tuner-text"><div class="verdict" id="m-verdict">Zagraj i przytrzymaj</div><div class="small soft" id="m-detail">&nbsp;</div></div>
-          ${meterHTML('m-meter')}
-          <div class="hold-bar"><span id="m-hold"></span></div>
-          <p class="hint" id="m-hint">Gdy trafisz, przytrzymaj nutę. Pasek się zapełni.</p>
-          <div class="stem-wrap wiz-stem" id="m-wstem">${stemSVG({ highlight: n, compact: true })}</div>
+          <div class="oto-stage">
+            <div class="oto-col" id="m-wstem">${tapeSVG({ height: 400, highlight: n })}</div>
+            <div class="stage-side">
+              <div class="big-note tape lit" style="--c:${noteColor(mapMidi(n))}">${mapLabel(n)}</div>
+              <h2>Znajdź ${mapLabel(n)}</h2>
+              <p class="small">${where}</p>
+              <div class="tuner-text"><div class="verdict" id="m-verdict">Zagraj i przytrzymaj</div><div class="small soft" id="m-detail">&nbsp;</div></div>
+              ${meterHTML('m-meter', true)}
+              <div class="hold-bar"><span id="m-hold"></span></div>
+            </div>
+          </div>
+          <p class="hint" id="m-hint">Złota obwódka to miejsce, w którym nuta powinna mniej więcej leżeć. Gdy trafisz, przytrzymaj: pasek się zapełni.</p>
           <div id="m-mic"></div>
-        ` : html`<p>Włącz „Trzymaj dźwięk wzorcowy” i przesuwaj palec po listwie, aż oba dźwięki zleją się w jeden i zniknie dudnienie.</p>`}
+        ` : html`
+          <div class="target-row">
+            <div class="big-note tape lit" style="--c:${noteColor(mapMidi(n))}">${mapLabel(n)}</div>
+            <div><h2>Znajdź ${mapLabel(n)}</h2><p>${where}</p></div>
+          </div>
+          <p>Włącz „Trzymaj dźwięk wzorcowy” i przesuwaj palec po listwie, aż oba dźwięki zleją się w jeden i zniknie dudnienie.</p>`}
         <div class="row wrap">
           <button type="button" class="btn" id="m-listen">${icon('ear')}<span>${mic ? 'Posłuchaj' : 'Trzymaj dźwięk wzorcowy'}</span></button>
           ${mic ? '' : html`<button type="button" class="btn primary" id="m-mark">${icon('check')}<span>Zaznaczone, dalej</span></button>`}
@@ -192,6 +201,7 @@ export default {
       if (mic) {
         this.offStatus = micPanel($('#m-mic', wiz), { onText: 'Włącz mikrofon', offText: 'Wyłącz mikrofon' });
         this.wstem = $('#m-wstem svg', wiz);
+        setTarget(this.wstem, mapMidi(n));
         autoMic();
         $('#m-listen', wiz).addEventListener('click', () => tone(abs, 1.2));
       } else {
@@ -295,12 +305,13 @@ export default {
     if (!r.voiced) {
       if (this.mutedShown) { verdict.textContent = 'Zagraj i przytrzymaj'; this.mutedShown = false; }
       if (this.lock && now - this.lock.last > 200) { this.lock = null; holdEl.style.width = '0'; }
-      setStemPointer(this.stem, null); setStemPointer(this.wstem, null);
+      setFinger(this.stem, null); setFinger(this.wstem, null); setMouth(this.wstem, 0);
       return;
     }
     this.mutedShown = false;
-    setStemPointer(this.stem, r.midi - state.map.base + 60);
-    setStemPointer(this.wstem, r.midi - state.map.base + 60);
+    setFinger(this.stem, r.midi - state.map.base + 60);
+    setFinger(this.wstem, r.midi - state.map.base + 60, Math.abs(r.midi - target) * 100 <= LOCK_CENTS);
+    setMouth(this.wstem, Math.min(1, 0.45 + r.rms * 10));
     const near = nearestOfClass(target, r.midi);
     const cents = Math.round((r.midi - near) * 100);
     const octaveOff = Math.abs(cents) <= 60 && near !== target ? Math.round((near - target) / 12) : 0;

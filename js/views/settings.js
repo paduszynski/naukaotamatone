@@ -25,7 +25,8 @@ export default {
         </section>
         <section class="card">
           <h2>Wygląd i dźwięk</h2>
-          <div class="field"><span class="label">Motyw</span><span id="st-theme"></span></div>
+          <div class="field"><span class="label">Wygląd</span><span id="st-theme"></span></div>
+          <div class="field"><span class="label">Kolor Otamatone na rysunkach</span><span id="st-color"></span></div>
           <label class="field"><span class="label">Głośność dźwięków aplikacji</span>
             <input type="range" id="st-vol" min="0.1" max="1" step="0.05" value="${state.prefs.volume}"></label>
           ${install.available() ? html`<button type="button" class="btn" id="st-install">${icon('download')}<span>Zainstaluj aplikację</span></button>` : install.standalone() ? html`<p class="small soft">Aplikacja jest zainstalowana.</p>` : ''}
@@ -50,7 +51,8 @@ export default {
     `);
     $('#st-tol', el).replaceWith(seg([{ value: 50, label: 'Łatwo' }, { value: 35, label: 'Normalnie' }, { value: 25, label: 'Dokładnie' }, { value: 15, label: 'Mistrz' }], state.prefs.tolerance, v => { state.prefs.tolerance = v; save(); }, 'Dokładność'));
     $('#st-range', el).replaceWith(seg([{ value: 'low', label: 'Low' }, { value: 'mid', label: 'Mid' }, { value: 'hi', label: 'Hi' }], state.map.range, v => { state.map.range = v; save(); }, 'Przełącznik'));
-    $('#st-theme', el).replaceWith(seg([{ value: 'auto', label: 'Jak w telefonie' }, { value: 'light', label: 'Jasny' }, { value: 'dark', label: 'Ciemny' }], state.prefs.theme, v => { state.prefs.theme = v; save(); applyTheme(); }, 'Motyw'));
+    $('#st-theme', el).replaceWith(seg([{ value: 'dark', label: 'Wieczór (ciemny)' }, { value: 'light', label: 'Dzień (jasny)' }], state.prefs.theme, v => { state.prefs.theme = v; save(); applyTheme(); }, 'Wygląd'));
+    $('#st-color', el).replaceWith(seg([{ value: 'pink', label: 'Różowy' }, { value: 'white', label: 'Biały' }, { value: 'black', label: 'Czarny' }, { value: 'blue', label: 'Niebieski' }], state.prefs.color, v => { state.prefs.color = v; save(); applyTheme(); }, 'Kolor Otamatone'));
     $('#st-sol', el).addEventListener('change', e => { state.prefs.solfege = e.target.checked; save(); });
     $('#st-lyr', el).addEventListener('change', e => { state.prefs.lyrics = e.target.checked; save(); });
     const vol = $('#st-vol', el);

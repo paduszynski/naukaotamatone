@@ -1,5 +1,5 @@
 // Remembers the previous screen so "back" links go where the user came from.
-const LABELS = { '': 'Start', stroik: 'Stroik', melodie: 'Melodie', melodia: 'Melodia', poradnik: 'Poradnik', ustawienia: 'Ustawienia', echo: 'Powtórz za mną' };
+const LABELS = { '': 'Start', stroik: 'Stroik', melodie: 'Melodie', melodia: 'Melodia', poradnik: 'Poradnik', ustawienia: 'Ustawienia', echo: 'Powtórz za mną', zagraj: 'Zagraj na ekranie' };
 let prev = null, cur = null;
 
 export function trackRoute(hash) {

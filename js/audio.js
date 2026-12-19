@@ -49,7 +49,7 @@ function voice(midi, c) {
   osc2.connect(g2); g2.connect(mix);
   mix.connect(filter); filter.connect(gain); gain.connect(master);
   return {
-    gain,
+    gain, osc, osc2, filter,
     start: t => { osc.start(t); osc2.start(t); },
     stop: t => { try { osc.stop(t); osc2.stop(t); } catch (e) {} }
   };
@@ -71,6 +71,37 @@ export function tone(midi, seconds, when = 0) {
   v.stop(end + 0.05);
   markBusy(end - c.currentTime);
   return true;
+}
+
+// A playable voice for the on-screen instrument. It glides between pitches like a finger on the
+// strip; the mouth (0 closed … 1 open) opens the filter, from a nasal "mmm" to a bright "łaaa".
+export function synth() {
+  const c = audio();
+  if (!c) return null;
+  const v = voice(60, c);
+  const now = () => c.currentTime;
+  let hz = midiToHz(60), mouth = 0, on = false, dead = false;
+  v.gain.gain.setValueAtTime(0.0001, now());
+  v.start(now());
+  const level = () => 0.16 + mouth * 0.08;
+  const shape = () => {
+    v.filter.frequency.setTargetAtTime(Math.min(6000, hz * (1.4 + mouth * 5.5) + 200), now(), 0.035);
+    v.filter.Q.setTargetAtTime(1.5 + mouth * 5, now(), 0.05);
+  };
+  shape();
+  return {
+    pitch(midi, glide = 0.012) {
+      if (dead) return;
+      hz = midiToHz(midi);
+      v.osc.frequency.setTargetAtTime(hz, now(), glide);
+      v.osc2.frequency.setTargetAtTime(hz, now(), glide);
+      shape();
+    },
+    start() { if (dead) return; on = true; v.gain.gain.cancelScheduledValues(now()); v.gain.gain.setTargetAtTime(level(), now(), 0.012); },
+    end() { if (dead) return; on = false; v.gain.gain.cancelScheduledValues(now()); v.gain.gain.setTargetAtTime(0.0001, now(), 0.035); },
+    mouth(m) { if (dead) return; mouth = m; shape(); if (on) v.gain.gain.setTargetAtTime(level(), now(), 0.04); },
+    stop() { if (dead) return; dead = true; v.gain.gain.cancelScheduledValues(now()); v.gain.gain.setTargetAtTime(0.0001, now(), 0.02); v.stop(now() + 0.2); }
+  };
 }
 
 // A held note for tuning by ear. Plays until stopDrone(), at most 2 minutes.

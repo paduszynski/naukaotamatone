@@ -3,7 +3,8 @@ import { onReading, stopMic, canListen } from '../mic.js';
 import { tone, startDrone, stopDrone, droneMidi, audio } from '../audio.js';
 import { yin, hzToMidi } from '../pitch.js';
 import { state, save } from '../store.js';
-import { html, mount, $, $$, icon, meterHTML, setMeter, stemSVG, setStemPointer, noteName, solfege, mapNoteOf, mapLabel, seg } from '../ui.js';
+import { html, mount, $, $$, icon, meterHTML, setMeter, noteName, solfege, mapNoteOf, mapLabel, seg } from '../ui.js';
+import { tapeSVG, setFinger, setMouth, noteColor } from '../stem.js';
 import { micPanel } from './micpanel.js';
 
 const KEYS = [0, 2, 4, 5, 7, 9, 11, 12];
@@ -33,23 +34,25 @@ export default {
     mount(el, html`
       <header class="view-head">
         <h1>Stroik</h1>
-        <p class="lede">Zagraj i przytrzymaj nutę. Stroik pokaże, co to za nuta i czy brzmi czysto.</p>
+        <p class="lede">Zagraj i przytrzymaj nutę: zobaczysz, co to za nuta, czy brzmi czysto i gdzie leży na gryfie.</p>
       </header>
       <div class="grid-2">
         <section class="card tuner" aria-labelledby="tuner-h">
           <h2 id="tuner-h" class="vh">Stroik na żywo</h2>
-          <div class="tuner-top">
-            <div class="big-note tape" id="t-note" aria-live="off">–</div>
-            <div class="tuner-text">
-              <div class="verdict" id="t-verdict">Włącz mikrofon i zagraj</div>
-              <div class="small soft" id="t-detail">&nbsp;</div>
+          <div class="oto-stage">
+            <div class="oto-col" id="t-oto">${tapeSVG({ height: 410 })}</div>
+            <div class="stage-side">
+              <div class="big-note tape" id="t-note" aria-live="off">–</div>
+              <div class="tuner-text">
+                <div class="verdict" id="t-verdict">Włącz stroik i zagraj</div>
+                <div class="small soft" id="t-detail">&nbsp;</div>
+              </div>
+              ${meterHTML('t-meter')}
+              <p class="hint" id="t-hint">&nbsp;</p>
             </div>
           </div>
-          ${meterHTML('t-meter')}
-          <p class="hint" id="t-hint">&nbsp;</p>
-          <div class="stem-wrap" id="t-stem">${stemSVG({ compact: true })}</div>
           <div id="t-mic"></div>
-          <p class="small soft">Cent to setna część odległości między sąsiednimi klawiszami pianina. Do około 10 centów nuta brzmi czysto.</p>
+          <p class="small soft">Kropka na gryfie pokazuje, gdzie jest palec. Do około 10 centów (setnych części półtonu) nuta brzmi czysto.</p>
         </section>
 
         <section class="card" aria-labelledby="ref-h">
@@ -91,7 +94,7 @@ export default {
 
     // ---- live tuner ----
     const noteEl = $('#t-note', el), verdictEl = $('#t-verdict', el), detailEl = $('#t-detail', el), hintEl = $('#t-hint', el);
-    const meterEl = $('#t-meter', el), stem = $('#t-stem svg', el);
+    const meterEl = $('#t-meter', el), stem = $('#t-oto svg', el);
     let silentSince = 0, listening = false;
     const idle = text => { verdictEl.textContent = text; setMeter(meterEl, 0, false, false); };
     this.offStatus = micPanel($('#t-mic', el), {
@@ -99,15 +102,16 @@ export default {
       onChange: s => {
         listening = s === 'on';
         if (s === 'on') { idle('Słucham… zagraj nutę'); hintEl.textContent = '\u00a0'; }
-        else if (s !== 'starting') { noteEl.textContent = '–'; noteEl.classList.remove('dim'); idle(canListen() ? 'Stroik wyłączony' : 'Stroik niedostępny'); detailEl.textContent = '\u00a0'; hintEl.textContent = '\u00a0'; setStemPointer(stem, null); }
+        else if (s !== 'starting') { noteEl.textContent = '–'; noteEl.classList.remove('dim', 'lit'); idle(canListen() ? 'Stroik wyłączony' : 'Stroik niedostępny'); detailEl.textContent = '\u00a0'; hintEl.textContent = '\u00a0'; setFinger(stem, null); setMouth(stem, 0); }
       }
     });
     this.offReading = onReading((r, now) => {
       if (!listening) return;
-      if (r.muted) { idle('Gra dźwięk wzorcowy…'); setStemPointer(stem, null); return; }
+      if (r.muted) { idle('Gra dźwięk wzorcowy…'); setFinger(stem, null); setMouth(stem, 0); return; }
       if (!r.voiced) {
         if (!silentSince) silentSince = now;
-        if (now - silentSince > 700) { noteEl.classList.add('dim'); idle('Słucham… zagraj nutę'); setStemPointer(stem, null); }
+        setMouth(stem, 0);
+        if (now - silentSince > 700) { noteEl.classList.add('dim'); idle('Słucham… zagraj nutę'); setFinger(stem, null); }
         return;
       }
       silentSince = 0;
@@ -116,12 +120,15 @@ export default {
       const rel = r.midi - state.map.base + 60;
       const mark = mapNoteOf(r.note - state.map.base + 60);
       noteEl.textContent = d.name;
+      noteEl.style.setProperty('--c', noteColor(r.note));
+      noteEl.classList.add('lit');
       verdictEl.textContent = d.verdict;
       const hz = 440 * Math.pow(2, (r.midi - 69) / 12);
       detailEl.textContent = `${state.prefs.solfege ? solfege(r.note) + ' · ' : ''}${r.cents > 0 ? '+' : r.cents < 0 ? '−' : ''}${Math.abs(r.cents)} c · ${hz.toFixed(1).replace('.', ',')} Hz${mark ? ' · na taśmie ' + mapLabel(mark) : ''}`;
       hintEl.textContent = d.good && !d.black ? (state.map.marks[mark] || !mark ? 'Tak trzymaj!' : 'Możesz tu zaznaczyć kreskę ' + mapLabel(mark) + '.') : d.hint;
       setMeter(meterEl, r.cents, d.good);
-      setStemPointer(stem, rel);
+      setFinger(stem, rel, d.good);
+      setMouth(stem, Math.min(1, 0.45 + r.rms * 10));
     });
 
     // ---- reference tones ----

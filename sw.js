@@ -2,13 +2,13 @@
 // runs one consistent version: files come from the cache first. When a new version is deployed,
 // the browser installs it in the background (all files at once); the page then switches to it at
 // the next screen change, so nobody is interrupted mid-song.
-const CACHE = 'otamatone-1.0.0';
+const CACHE = 'otamatone-1.1.0';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/env.js', './js/store.js', './js/audio.js', './js/mic.js', './js/pitch.js', './js/music.js',
-  './js/songs.js', './js/library.js', './js/ui.js', './js/install.js', './js/nav.js',
+  './js/songs.js', './js/library.js', './js/ui.js', './js/install.js', './js/nav.js', './js/stem.js', './js/lane.js',
   './js/views/home.js', './js/views/tuner.js', './js/views/mapa.js', './js/views/songs.js', './js/views/song.js',
-  './js/views/editor.js', './js/views/guide.js', './js/views/settings.js', './js/views/micpanel.js', './js/views/echo.js',
+  './js/views/editor.js', './js/views/guide.js', './js/views/settings.js', './js/views/micpanel.js', './js/views/echo.js', './js/views/play.js',
   './fonts/bricolage-latin.woff2', './fonts/bricolage-latin-ext.woff2', './fonts/figtree-latin.woff2', './fonts/figtree-latin-ext.woff2',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'
 ];
