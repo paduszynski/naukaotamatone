@@ -1,9 +1,12 @@
-// Sound output: one shared AudioContext, a buzzy reference voice, held drones and melody playback.
+// Sound output: one shared AudioContext, the Otamatone voice (see voice.js), held drones and melody playback.
 import { midiToHz } from './pitch.js';
 import { state } from './store.js';
+import { dutyFor, harmonics, loudness, headImpulse } from './voice.js';
 
 let ctx = null;
 let master = null;
+let head = null;
+const PEAK = 0.1; // loudness (RMS) of a held note
 const quietListeners = new Set();
 let busyUntil = 0; // performance.now() until which our own sound may still be ringing
 
@@ -12,8 +15,7 @@ export function audio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { return null; }
-    master = ctx.createGain();
-    master.connect(ctx.destination);
+    newMaster();
   }
   master.gain.value = state.prefs.volume;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -27,46 +29,86 @@ export const audioState = () => (ctx ? ctx.state : 'none');
 export const selfSounding = () => performance.now() < busyUntil || !!drone;
 function markBusy(seconds) { busyUntil = Math.max(busyUntil, performance.now() + seconds * 1000 + 180); }
 
+// Everything the "instrument" plays goes through the head (speaker + mouth), then the volume
+let headBuffer = null;
+function newMaster() {
+  master = ctx.createGain();
+  master.gain.value = state.prefs.volume;
+  master.connect(ctx.destination);
+  if (!headBuffer) {
+    const ir = headImpulse(ctx.sampleRate);
+    headBuffer = ctx.createBuffer(1, ir.length, ctx.sampleRate);
+    headBuffer.getChannelData(0).set(ir);
+  }
+  head = ctx.createConvolver();
+  head.normalize = false;
+  head.buffer = headBuffer;
+  head.connect(master);
+}
+
+const waves = new Map(); // one wave per semitone: the pulse gets narrower toward the head
+function waveFor(midi) {
+  const m = Math.round(midi), key = m + '/' + state.map.base;
+  if (!waves.has(key)) {
+    const amps = harmonics(dutyFor(m, state.map.base));
+    waves.set(key, { wave: ctx.createPeriodicWave(amps, new Float32Array(amps.length), { disableNormalization: true }), level: 1 / loudness(m, amps) });
+  }
+  return { key, ...waves.get(key) };
+}
+
+const OPEN = 9000; // the mouth filter when wide open: nothing removed
 function voice(midi, c) {
-  const osc = c.createOscillator();
-  const osc2 = c.createOscillator();
-  const mix = c.createGain();
-  const filter = c.createBiquadFilter();
-  const gain = c.createGain();
-  osc.type = 'sawtooth';
-  osc2.type = 'square';
-  const hz = midiToHz(midi);
-  osc.frequency.value = hz;
-  osc2.frequency.value = hz;
-  osc2.detune.value = 3;
-  const g2 = c.createGain();
-  g2.gain.value = 0.35;
+  const osc = c.createOscillator(), even = c.createGain(), filter = c.createBiquadFilter(), gain = c.createGain();
+  const w = waveFor(midi);
+  let key = w.key;
+  osc.setPeriodicWave(w.wave);
+  osc.frequency.value = midiToHz(midi);
+  even.gain.value = w.level;           // every note equally loud
   filter.type = 'lowpass';
-  filter.frequency.value = Math.min(4000, 900 + hz * 2.2);
-  filter.Q.value = 2;
+  filter.frequency.value = OPEN;
+  filter.Q.value = 1;
   gain.gain.value = 0.0001;
-  osc.connect(mix);
-  osc2.connect(g2); g2.connect(mix);
-  mix.connect(filter); filter.connect(gain); gain.connect(master);
+  osc.connect(even); even.connect(filter); filter.connect(gain); gain.connect(head);
   return {
-    gain, osc, osc2, filter,
-    start: t => { osc.start(t); osc2.start(t); },
-    stop: t => { try { osc.stop(t); osc2.stop(t); } catch (e) {} }
+    gain, osc, filter,
+    retune(m) { // follow a sliding finger
+      const n = waveFor(m);
+      if (n.key === key) return;
+      key = n.key;
+      osc.setPeriodicWave(n.wave);
+      even.gain.setTargetAtTime(n.level, c.currentTime, 0.01);
+    },
+    start: t => osc.start(t),
+    stop: t => { try { osc.stop(t); } catch (e) {} }
   };
 }
 
 // One note of the given length. Returns false when the browser cannot play sound.
-export function tone(midi, seconds, when = 0) {
+// The pitch slides up into the note and the mouth opens ("ła"), like on the real thing.
+// sing: long notes also get vibrato (melodies only: a reference note must stay steady).
+export function tone(midi, seconds, when = 0, sing = false) {
   const c = audio();
   if (!c) return false;
   const v = voice(midi, c);
+  const hz = midiToHz(midi);
   const start = Math.max(c.currentTime + 0.01, when || 0);
-  const peak = 0.22;
   const end = start + seconds;
+  v.osc.frequency.setValueAtTime(hz * 0.95, start);
+  v.osc.frequency.exponentialRampToValueAtTime(hz, start + Math.min(0.08, seconds * 0.3));
+  v.filter.frequency.setValueAtTime(900, start);
+  v.filter.frequency.exponentialRampToValueAtTime(OPEN, start + Math.min(0.09, seconds * 0.4));
   v.gain.gain.setValueAtTime(0.0001, start);
-  v.gain.gain.exponentialRampToValueAtTime(peak, start + 0.025);
-  v.gain.gain.setValueAtTime(peak, Math.max(start + 0.03, end - 0.07));
+  v.gain.gain.exponentialRampToValueAtTime(PEAK, start + 0.02);
+  v.gain.gain.setValueAtTime(PEAK, Math.max(start + 0.03, end - 0.05));
   v.gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  if (sing && seconds > 0.6) {
+    const lfo = c.createOscillator(), depth = c.createGain();
+    lfo.frequency.value = 5.5;
+    depth.gain.setValueAtTime(0, start + 0.25);
+    depth.gain.linearRampToValueAtTime(22, start + 0.55); // cents
+    lfo.connect(depth); depth.connect(v.osc.detune);
+    lfo.start(start); lfo.stop(end + 0.05);
+  }
   v.start(start);
   v.stop(end + 0.05);
   markBusy(end - c.currentTime);
@@ -80,22 +122,20 @@ export function synth() {
   if (!c) return null;
   const v = voice(60, c);
   const now = () => c.currentTime;
-  let hz = midiToHz(60), mouth = 0, on = false, dead = false;
+  let mouth = 0, on = false, dead = false;
   v.gain.gain.setValueAtTime(0.0001, now());
   v.start(now());
-  const level = () => 0.16 + mouth * 0.08;
+  const level = () => PEAK * (0.8 + mouth * 0.2);
   const shape = () => {
-    v.filter.frequency.setTargetAtTime(Math.min(6000, hz * (1.4 + mouth * 5.5) + 200), now(), 0.035);
-    v.filter.Q.setTargetAtTime(1.5 + mouth * 5, now(), 0.05);
+    v.filter.frequency.setTargetAtTime(1100 * Math.pow(OPEN / 1100, mouth), now(), 0.035);
+    v.filter.Q.setTargetAtTime(5 - mouth * 4, now(), 0.05);
   };
   shape();
   return {
     pitch(midi, glide = 0.012) {
       if (dead) return;
-      hz = midiToHz(midi);
-      v.osc.frequency.setTargetAtTime(hz, now(), glide);
-      v.osc2.frequency.setTargetAtTime(hz, now(), glide);
-      shape();
+      v.osc.frequency.setTargetAtTime(midiToHz(midi), now(), glide);
+      v.retune(midi);
     },
     start() { if (dead) return; on = true; v.gain.gain.cancelScheduledValues(now()); v.gain.gain.setTargetAtTime(level(), now(), 0.012); },
     end() { if (dead) return; on = false; v.gain.gain.cancelScheduledValues(now()); v.gain.gain.setTargetAtTime(0.0001, now(), 0.035); },
@@ -113,7 +153,7 @@ export function startDrone(midi, onEnd) {
   const v = voice(midi, c);
   const t = c.currentTime + 0.01;
   v.gain.gain.setValueAtTime(0.0001, t);
-  v.gain.gain.exponentialRampToValueAtTime(0.18, t + 0.05);
+  v.gain.gain.exponentialRampToValueAtTime(PEAK, t + 0.05);
   v.start(t);
   drone = { v, midi, onEnd, timer: setTimeout(stopDrone, 120000) };
   return true;
@@ -125,7 +165,7 @@ export function stopDrone() {
   clearTimeout(d.timer);
   const t = ctx.currentTime;
   d.v.gain.gain.cancelScheduledValues(t);
-  d.v.gain.gain.setValueAtTime(0.18, t);
+  d.v.gain.gain.setValueAtTime(PEAK, t);
   d.v.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
   d.v.stop(t + 0.12);
   markBusy(0.12);
@@ -146,7 +186,7 @@ export function playMelody(notes, bpm, { onNote, onEnd, from = 0, transpose = 0 
   for (let i = from; i < notes.length; i++) {
     const n = notes[i];
     const len = n.beats * beat;
-    if (n.midi !== null) tone(n.midi + transpose, Math.max(0.08, len * 0.9), t);
+    if (n.midi !== null) tone(n.midi + transpose, Math.max(0.08, len * 0.9), t, true);
     const delay = (t - c.currentTime) * 1000;
     run.timers.push(setTimeout(() => { if (playback === run && onNote) onNote(i); }, delay));
     t += len;
@@ -169,9 +209,7 @@ export function stopMelody() {
     // a fresh master for new sounds; the old one (with its scheduled notes) is cut off
     const old = master;
     setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 80);
-    master = ctx.createGain();
-    master.gain.value = state.prefs.volume;
-    master.connect(ctx.destination);
+    newMaster();
     if (drone) { /* drone was on the old master: restart it on the new one */ const m = drone.midi, cb = drone.onEnd; drone = null; startDrone(m, cb); }
   }
   busyUntil = performance.now() + 150;

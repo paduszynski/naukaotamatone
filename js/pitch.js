@@ -7,6 +7,8 @@ export const SOLFEGE = ['do', 'do♯', 're', 're♯', 'mi', 'fa', 'fa♯', 'sol'
 
 export const hzToMidi = hz => 69 + 12 * Math.log2(hz / 440);
 export const midiToHz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+// What the mic listens for: from the lowest note on LO (about 55 Hz) to the top G on HI (2489 Hz)
+export const MIC_RANGE = { minHz: 53, maxHz: 2700 };
 export const pitchClass = midi => ((Math.round(midi) % 12) + 12) % 12;
 
 // Root mean square of every 2nd sample: cheap loudness.

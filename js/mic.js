@@ -1,7 +1,7 @@
 // Microphone listener shared by the tuner, the stem-marking wizard and "Graj ze mną".
 // One stream at a time; views subscribe to readings. The mic is released whenever the page is
 // hidden (phone locked, app switched) and, if it was on, started again when the page comes back.
-import { Tracker } from './pitch.js';
+import { Tracker, MIC_RANGE } from './pitch.js';
 import { audio, selfSounding } from './audio.js';
 import { addPractice } from './store.js';
 
@@ -68,7 +68,7 @@ export async function startMic() {
   analyser.fftSize = 4096;
   analyser.smoothingTimeConstant = 0;
   source.connect(analyser); // never connected to the speakers: nothing is played back
-  const r = run = { stream, source, analyser, samples: new Float32Array(analyser.fftSize), tracker: new Tracker({ minHz: 70, maxHz: 1600, gateMin: 0.003 }), timer: 0, last: performance.now() };
+  const r = run = { stream, source, analyser, samples: new Float32Array(analyser.fftSize), tracker: new Tracker({ ...MIC_RANGE, gateMin: 0.003 }), timer: 0, last: performance.now() };
   // if the track ends on its own (another app took the mic, Bluetooth switch), report it
   stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { if (run === r) { release(); wantOn = false; setStatus('error', 'ended'); } }));
   r.timer = setInterval(() => tick(r, c), FRAME_MS);

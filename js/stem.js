@@ -8,11 +8,13 @@ import { state, MAP_NOTES } from './store.js';
 export const NOTE_COLORS = ['#ff6b6b', '#ff8f5a', '#ffa94d', '#ffc94a', '#ffe066', '#8ce99a', '#4fdba0', '#38d9a9', '#3cc4d6', '#4dabf7', '#8d9cff', '#b197fc'];
 export const noteColor = midi => NOTE_COLORS[((Math.round(midi) % 12) + 12) % 12];
 
-// 0 at lo (tail end) … 1 at hi. Half string, half even spacing: the drawing keeps the notes
-// closer together toward the head, but not so close that their names cannot be read.
+// 0 at lo (tail end) … 1 at hi. A whole stem is drawn true to life: each octave takes half the length
+// of the one before, like on a string (within about 2 % of the maker's Deluxe note chart).
+// The zoomed-in lane of a melody mixes in even spacing, so that its tiles do not overlap.
 export function stemFrac(rel, lo, hi) {
   const f = r => 1 - Math.pow(2, -(r - lo) / 12);
-  return 0.45 * (rel - lo) / (hi - lo) + 0.55 * f(rel) / f(hi);
+  const even = hi - lo > 20 ? 0 : 0.45;
+  return even * (rel - lo) / (hi - lo) + (1 - even) * f(rel) / f(hi);
 }
 export function relAtFrac(frac, lo, hi) {
   frac = Math.max(0, Math.min(1, frac));
@@ -153,7 +155,8 @@ export function setMark(svg, rel, cls, on) {
 }
 
 // ---------- the user's tape: all the notes that can be marked, done ones in colour ----------
-export const TAPE_LO = mapMidi('G-') - 1, TAPE_HI = mapMidi('G+') + 1;
+// A Deluxe plays from F↓, at the very end of the strip, to about A
+export const TAPE_LO = mapMidi('F-'), TAPE_HI = mapMidi('G+') + 2;
 export function tapeSVG({ height = 400, highlight = null, head = true } = {}) {
   const marks = MAP_NOTES.map(n => {
     const done = !!state.map.marks[n];

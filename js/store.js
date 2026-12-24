@@ -8,7 +8,7 @@ const KEY = 'otamatone.v1';
 const OLD_KEYS = ['otamatone-deluxe-przewodnik-v1']; // the first one-page guide
 
 export const OTO_COLORS = ['pink', 'white', 'black', 'blue'];
-export const MAP_NOTES = ['G-', 'A-', 'H-', 'C', 'D', 'E', 'F', 'G', 'A', 'H', 'C+', 'D+', 'E+', 'F+', 'G+'];
+export const MAP_NOTES = ['F-', 'G-', 'A-', 'H-', 'C', 'D', 'E', 'F', 'G', 'A', 'H', 'C+', 'D+', 'E+', 'F+', 'G+'];
 
 function fresh() {
   return {

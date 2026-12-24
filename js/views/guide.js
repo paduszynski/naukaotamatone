@@ -125,7 +125,7 @@ export default {
           <li><a href="https://otamatone.com/wp-content/uploads/2023/10/otamatone-printable-pdf-instruction-page.pdf" target="_blank" rel="noopener">Instrukcja z ćwiczeniami do wydruku</a> (PDF po angielsku)</li>
         </ul>
         <p>Kolejne piosenki znajdziesz na YouTube: wpisz „otamatone tutorial” i tytuł utworu. Producent poleca lekcje Nelsona Silvy (@moshibass), muzyka i nauczyciela. Melodię zapisaną literami możesz dodać w „Moich melodiach”.</p>
-        <p class="small soft">Informacje o modelu Deluxe pochodzą z instrukcji producenta i opinii kupujących, stan na grudzień 2026. Dźwięki w aplikacji są syntetyczne i służą tylko za wzorzec wysokości.</p>
+        <p class="small soft">Informacje o modelu Deluxe pochodzą z instrukcji producenta i opinii kupujących, stan na grudzień 2026. Dźwięk Otamatone w aplikacji jest syntetyczny, odtworzony z pomiarów prawdziwego instrumentu (Oona Räisänen, windytan.com).</p>
       </section>
     `);
 

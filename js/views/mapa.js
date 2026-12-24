@@ -13,6 +13,8 @@ import { describe } from './tuner.js';
 import { plural } from '../music.js';
 
 const LOCK_CENTS = 12;      // how clean the note must be to be marked
+// F↓ is the very end of the strip: the finger cannot go any lower to correct it, so be lenient there
+const lockCents = n => (n === 'F-' ? 50 : LOCK_CENTS);
 const LOCK_MS = 700;        // and for how long
 const LOWEST_MS = 900;
 
@@ -163,7 +165,8 @@ export default {
       const n = this.target;
       const idx = MAP_NOTES.indexOf(n);
       const prev = MAP_NOTES.slice(0, idx).reverse().find(p => state.map.marks[p]);
-      const where = !prev ? (idx <= 3 ? 'Zacznij blisko ogonka, na górze gryfu, i przesuwaj palec powoli w stronę główki.' : 'Przesuwaj palec powoli w stronę główki.')
+      const where = n === 'F-' ? 'To najniższy dźwięk. Dociśnij sam koniec listwy, tuż przy ogonku.'
+        : n === 'G-' ? 'Zacznij od końca listwy przy ogonku i przesuń palec kawałek w stronę główki. Dalej nuty są coraz bliżej siebie.' : !prev ? (idx <= 4 ? 'Zacznij blisko ogonka, na górze gryfu, i przesuwaj palec powoli w stronę główki.' : 'Przesuwaj palec powoli w stronę główki.')
         : `Zacznij od kreski ${mapLabel(prev)} i przesuwaj palec powoli w stronę główki.`;
       const mic = canListen();
       mount(wiz, html`
@@ -194,7 +197,7 @@ export default {
         </div>
         <div class="row wrap">
           <button type="button" class="btn text" id="m-skip">Pomiń tę nutę</button>
-          ${idx >= 8 ? html`<button type="button" class="btn text" id="m-end">Dalej się nie da, kończę</button>` : ''}
+          ${idx >= 9 ? html`<button type="button" class="btn text" id="m-end">Dalej się nie da, kończę</button>` : ''}
         </div>
       `);
       const abs = mapMidi(n) - 60 + state.map.base;
@@ -310,7 +313,7 @@ export default {
     }
     this.mutedShown = false;
     setFinger(this.stem, r.midi - state.map.base + 60);
-    setFinger(this.wstem, r.midi - state.map.base + 60, Math.abs(r.midi - target) * 100 <= LOCK_CENTS);
+    setFinger(this.wstem, r.midi - state.map.base + 60, Math.abs(r.midi - target) * 100 <= lockCents(this.target));
     setMouth(this.wstem, Math.min(1, 0.45 + r.rms * 10));
     const near = nearestOfClass(target, r.midi);
     const cents = Math.round((r.midi - near) * 100);
@@ -337,10 +340,10 @@ export default {
       return;
     }
     const d = describe(near, cents);
-    verdict.textContent = Math.abs(cents) <= LOCK_CENTS ? `${mapLabel(this.target)} – czysto!` : `${mapLabel(this.target)} – ${d.verdict.toLowerCase()}`;
+    verdict.textContent = Math.abs(cents) <= lockCents(this.target) ? `${mapLabel(this.target)} – czysto!` : `${mapLabel(this.target)} – ${d.verdict.toLowerCase()}`;
     detail.textContent = `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)} c`;
-    setMeter(meter, cents, Math.abs(cents) <= LOCK_CENTS);
-    if (Math.abs(cents) <= LOCK_CENTS) {
+    setMeter(meter, cents, Math.abs(cents) <= lockCents(this.target));
+    if (Math.abs(cents) <= lockCents(this.target)) {
       if (!this.lock) this.lock = { since: now, last: now, vals: [] };
       this.lock.last = now;
       this.lock.vals.push(r.midi);
