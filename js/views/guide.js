@@ -110,7 +110,7 @@ export default {
           <div><dt>Nuty nie zgadzają się z oznaczeniami</dt><dd>Sprawdź, czy przełącznik Low, Mid, Hi stoi tak samo jak przy oznaczaniu. Jeśli tak, przejdź gamę ze stroikiem i popraw kreski.</dd></div>
           <div><dt>Stroik nic nie pokazuje</dt><dd>Sprawdź, czy przeglądarka ma zgodę na mikrofon. ${micHelpHTML()} Graj bliżej telefonu, z otwartą buzią instrumentu.</dd></div>
           <div><dt>Stroik pokazuje złą nutę albo skacze</dt><dd>Graj w cichym pokoju, jedną nutę naraz, z otwartą buzią. Telewizor, rozmowy i szum wentylatora przeszkadzają. Jeśli „Graj ze mną” nie łapie powtarzanej nuty, unieś palec wyraźnie i dociśnij jeszcze raz.</dd></div>
-          <div><dt>„Graj ze mną” jest za trudne</dt><dd>W Ustawieniach wybierz dokładność „Łatwo”. Wtedy wystarczy trafić blisko nuty. Zawsze możesz też pominąć nutę przyciskiem „Pomiń nutę”.</dd></div>
+          <div><dt>„Graj ze mną” jest za trudne</dt><dd>W Ustawieniach wybierz dokładność „Na luzie”. Wtedy wystarczy trafić bliżej tej nuty niż sąsiedniej. Zawsze możesz też pominąć nutę przyciskiem „Pomiń nutę”.</dd></div>
           <div><dt>Aplikacja nie wydaje dźwięku</dt><dd>Naciśnij przycisk głośności i podnieś suwak multimediów, bo to on steruje dźwiękiem aplikacji. Na iPhonie wyłącz też tryb cichy. Potem dotknij nuty jeszcze raz.</dd></div>
           <div><dt>Zniknął postęp</dt><dd>Postęp jest zapisany w tej przeglądarce na tym telefonie. Wyczyszczenie danych przeglądarki go usuwa. W Ustawieniach możesz zrobić kopię postępu i przenieść ją na inny telefon.</dd></div>
         </dl>

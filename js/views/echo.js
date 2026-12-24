@@ -2,7 +2,7 @@
 // Ear training plus finding notes on the stem without reading. Best streaks are saved per level.
 import { onReading, stopMic, startMic, canListen, micStatus } from '../mic.js';
 import { tone, stopMelody, chime, selfSounding } from '../audio.js';
-import { nearestOfClass } from '../pitch.js';
+import { nearestOfClass, fits, stillRinging } from '../pitch.js';
 import { state, save } from '../store.js';
 import { html, mount, $, icon, seg, noteName, setMeter, meterHTML, announce } from '../ui.js';
 import { micPanel } from './micpanel.js';
@@ -85,7 +85,7 @@ export default {
     this.done = false;
     this.failed = false;
     this.revealed = false;
-    this.hold = 0; this.wrong = 0; this.wrongNote = null; this.lastNow = 0;
+    this.hold = 0; this.wrong = 0; this.wrongNote = null; this.anchor = null; this.lastNow = 0;
     $('#e-title', this.el).textContent = `Runda: ${this.len} ${plural(this.len, 'nuta', 'nuty', 'nut')}`;
     $('#e-verdict', this.el).textContent = '\u00a0';
     this.drawTiles();
@@ -103,7 +103,7 @@ export default {
   playPattern() {
     stopMelody();
     if (canListen() && micStatus() !== 'on') startMic();
-    this.pos = 0; this.hold = 0; this.wrong = 0; this.wrongNote = null;
+    this.pos = 0; this.hold = 0; this.wrong = 0; this.wrongNote = null; this.anchor = null;
     this.drawTiles();
     const base = state.map.base - 60;
     (this.noteTimers || []).forEach(clearTimeout);
@@ -124,16 +124,19 @@ export default {
     this.lastNow = now;
     const meter = $('#e-meter', this.el);
     if (!r.voiced) { this.hold = 0; this.wrong = 0; setMeter(meter, 0, false, false); return; }
+    if (r.onset) this.anchor = null;
+    if (stillRinging(this.anchor, r.midi)) { this.hold = 0; this.wrong = 0; return; }
     const target = this.pattern[this.pos] - 60 + state.map.base;
     const near = nearestOfClass(target, r.midi);
     const cents = Math.round((r.midi - near) * 100);
-    if (Math.abs(cents) <= state.prefs.tolerance) {
+    if (fits(target, cents, state.prefs.tol, this.pattern)) {
       this.wrong = 0;
       this.hold += dt;
       setMeter(meter, cents, Math.abs(cents) <= 10);
       if (this.hold >= HOLD_MS) {
         this.pos++;
         this.hold = 0;
+        this.anchor = r.midi;
         if (this.pos >= this.pattern.length) this.win(); else this.drawTiles();
       }
       return;

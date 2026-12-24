@@ -17,7 +17,7 @@ export default {
         <section class="card">
           <h2>Granie z aplikacją</h2>
           <div class="field"><span class="label">Dokładność w „Graj ze mną”</span><span id="st-tol"></span>
-            <p class="small soft">„Łatwo” uznaje nutę, gdy trafisz w jej pobliże. „Mistrz” wymaga prawie idealnego stroju.</p></div>
+            <p class="small soft">„Na luzie” zalicza nutę, gdy jesteś bliżej niej niż sąsiedniej. „Mistrz” wymaga prawie idealnego stroju.</p></div>
           <div class="field"><span class="label">Przełącznik na instrumencie</span><span id="st-range"></span>
             <p class="small soft">Ustawienie, na którym oznaczono nuty. Pierwsze C na taśmie to ${noteName(state.map.base)} (${state.map.base === 60 ? 'środkowe C, jak na pianinie' : state.map.base < 60 ? 'niżej niż środkowe C' : 'wyżej niż środkowe C'}).</p></div>
           <label class="switch"><input type="checkbox" id="st-sol" ${state.prefs.solfege ? 'checked' : ''}><span>Pokazuj też solmizację (do, re, mi) w stroiku</span></label>
@@ -49,7 +49,7 @@ export default {
         </section>
       </div>
     `);
-    $('#st-tol', el).replaceWith(seg([{ value: 50, label: 'Łatwo' }, { value: 35, label: 'Normalnie' }, { value: 25, label: 'Dokładnie' }, { value: 15, label: 'Mistrz' }], state.prefs.tolerance, v => { state.prefs.tolerance = v; save(); }, 'Dokładność'));
+    $('#st-tol', el).replaceWith(seg([{ value: 100, label: 'Na luzie' }, { value: 60, label: 'Normalnie' }, { value: 35, label: 'Dokładnie' }, { value: 15, label: 'Mistrz' }], state.prefs.tol, v => { state.prefs.tol = v; save(); }, 'Dokładność'));
     $('#st-range', el).replaceWith(seg([{ value: 'low', label: 'Low' }, { value: 'mid', label: 'Mid' }, { value: 'hi', label: 'Hi' }], state.map.range, v => { state.map.range = v; save(); }, 'Przełącznik'));
     $('#st-theme', el).replaceWith(seg([{ value: 'dark', label: 'Wieczór (ciemny)' }, { value: 'light', label: 'Dzień (jasny)' }], state.prefs.theme, v => { state.prefs.theme = v; save(); applyTheme(); }, 'Wygląd'));
     $('#st-color', el).replaceWith(seg([{ value: 'pink', label: 'Różowy' }, { value: 'white', label: 'Biały' }, { value: 'black', label: 'Czarny' }, { value: 'blue', label: 'Niebieski' }], state.prefs.color, v => { state.prefs.color = v; save(); applyTheme(); }, 'Kolor Otamatone'));

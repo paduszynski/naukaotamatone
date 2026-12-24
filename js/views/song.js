@@ -5,7 +5,7 @@ import { getSong, songRecord, missingMarks } from '../library.js';
 import { PLAN_SONGS, SONGS } from '../songs.js';
 import { onReading, onStatus, stopMic, startMic, canListen, micStatus } from '../mic.js';
 import { playMelody, stopMelody, isPlaying, tone, chime } from '../audio.js';
-import { nearestOfClass } from '../pitch.js';
+import { nearestOfClass, fits, stillRinging } from '../pitch.js';
 import { state, save, saveNow } from '../store.js';
 import { html, mount, $, $$, icon, meterHTML, setMeter, starsHTML, seg, noteName, confirmBox, toast, mapLabel, announce } from '../ui.js';
 import { tileLabel, spokenLabel, plural } from '../music.js';
@@ -47,6 +47,7 @@ export default {
       return;
     }
     this.song = song;
+    this.pitches = song.notes.filter(n => n.midi !== null).map(n => n.midi);
     this.title = song.title;
     const rec = songRecord(song.id);
     const missing = missingMarks(song);
@@ -228,7 +229,7 @@ export default {
     this.missAt = saved && Array.isArray(saved.missAt) ? saved.missAt.slice() : [];
     this.noteMiss = false;
     this.needOnset = false;
-    this.hold = 0; this.wrong = 0; this.lastNow = 0; this.wrongNote = null; this.linger = null; this.wait = 0;
+    this.hold = 0; this.wrong = 0; this.lastNow = 0; this.wrongNote = null; this.linger = null; this.anchor = null; this.wait = 0;
     this.startedAt = Date.now();
     this.tiles.forEach((t, i) => { t.classList.remove('hit', 'miss', 'cur', 'past'); if (i < this.idx) t.classList.add(saved ? 'hit' : 'past'); });
     this.lane.at(this.idx, false);
@@ -334,11 +335,13 @@ export default {
       setMeter(meter, 0, false, false);
       return;
     }
-    if (r.onset) { this.needOnset = false; this.linger = null; this.hold = 0; this.wait = 0; }
+    if (r.onset) { this.needOnset = false; this.linger = null; this.anchor = null; this.hold = 0; this.wait = 0; }
     const target = n.midi - 60 + state.map.base;
     const near = nearestOfClass(target, r.midi);
     const cents = Math.round((r.midi - near) * 100);
-    const match = Math.abs(cents) <= state.prefs.tolerance;
+    const ringing = stillRinging(this.anchor, r.midi);
+    // melody notes and the target are both relative to C = 60; base is always a C
+    const match = fits(n.midi, cents, state.prefs.tol, this.pitches) && (this.needOnset || !ringing);
     if (!state.prefs.hidden) this.lane.live(r.midi - state.map.base + 60, match);
     if (match) {
       this.wrong = 0;
@@ -352,12 +355,12 @@ export default {
         setMeter(meter, cents, Math.abs(cents) <= 10);
         verdict.textContent = `${tileLabel(n)}!`;
       }
-      if (this.hold >= HOLD_MS) this.accept(false);
+      if (this.hold >= HOLD_MS) { this.accept(false); this.anchor = r.midi; }
       return;
     }
     // still the note just accepted, ringing on: not a mistake, just wait for the next one
-    if (this.linger !== null && ((r.note - this.linger) % 12 + 12) % 12 === 0) { this.hold = 0; this.wrong = 0; return; }
-    this.linger = null;
+    if (ringing || (this.linger !== null && ((r.note - this.linger) % 12 + 12) % 12 === 0)) { this.hold = 0; this.wrong = 0; return; }
+    this.linger = null; this.anchor = null;
     // wrong note
     this.hold = 0;
     if (this.wrongNote !== r.note) { this.wrongNote = r.note; this.wrong = 0; }
@@ -395,6 +398,7 @@ export default {
     this.wrongNote = null;
     // the same note again must be played as a new press
     this.needOnset = !skipped && !byHand && !!next && ((next.midi - prev.midi) % 12 === 0);
+    this.anchor = null;
     this.linger = skipped || byHand ? null : prev.midi - 60 + state.map.base;
     if (!next) { this.finish(); return; }
     if (byHand) tone(next.midi - 60 + state.map.base, 0.5);

@@ -19,7 +19,7 @@ function fresh() {
     songs: {},                      // id -> { stars, best, plays, last, pos }
     custom: [],                     // [{ id, title, bars }]
     practice: {},                   // 'YYYY-MM-DD' -> seconds of sound heard while listening
-    prefs: { tempo: 84, solfege: false, theme: 'dark', color: 'pink', tolerance: 35, hold: false, volume: 0.7, hidden: false, lyrics: true, snap: false },
+    prefs: { tempo: 84, solfege: false, theme: 'dark', color: 'pink', tol: 100, hold: false, volume: 0.7, hidden: false, lyrics: true, snap: false },
     last: null,                     // { route, label, at }
     drafts: {},                     // melodies being written: id ('nowa' or a custom id) -> { title, bars }
     dismissed: {},                  // one-off hints the user closed
@@ -92,7 +92,11 @@ function sanitize(s) {
       seen.add(id);
       return { id, title: c.title.slice(0, 60), bars: c.bars.slice(0, 2000) };
     }).slice(0, 200);
-  if (![15, 25, 35, 50].includes(clean.prefs.tolerance)) clean.prefs.tolerance = 35;
+  // up to 1.1 the setting was 'tolerance' (default 35, too strict): keep only a deliberate strict choice
+  const old = s && obj(s.prefs) && s.prefs.tol === undefined ? s.prefs.tolerance : null;
+  if (old === 15) clean.prefs.tol = 15;
+  else if (old === 25) clean.prefs.tol = 35;
+  if (![15, 35, 60, 100].includes(clean.prefs.tol)) clean.prefs.tol = 100;
   if (!(clean.prefs.tempo >= 40 && clean.prefs.tempo <= 160)) clean.prefs.tempo = 84;
   return clean;
 }

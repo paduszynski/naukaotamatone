@@ -1,7 +1,7 @@
 // Run: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { yin, Tracker, hzToMidi, midiToHz, nearestOfClass } from '../js/pitch.js';
+import { yin, Tracker, hzToMidi, midiToHz, nearestOfClass, fits, stillRinging } from '../js/pitch.js';
 
 const SR = 48000, N = 4096;
 
@@ -142,4 +142,19 @@ test('repeated notes with 40, 80 and 130 ms gaps: one onset per press', () => {
     for (const f of stream(segs)) { if (t.push(f, SR, now).onset) onsets++; now += 40; }
     assert.equal(onsets, 6, `gap ${gap} ms: ${onsets} onsets`);
   }
+});
+
+test('fits is generous between whole tones but never crosses into the neighbouring note', () => {
+  assert.ok(fits(67, -90, 100) && fits(67, 90, 100), 'G has a whole tone on both sides');
+  assert.ok(fits(64, -90, 100) && fits(64, 45, 100));
+  assert.ok(!fits(64, 60, 100), 'E played 60 cents high is F');
+  assert.ok(!fits(65, -85, 100), 'a slightly sharp E is not F');
+  assert.ok(!fits(67, -60, 100, [66, 67]), 'F sharp in the melody narrows G');
+  assert.ok(!fits(67, 40, 35), 'strict settings still apply');
+});
+
+test('stillRinging: the accepted note does not count again until the pitch moves', () => {
+  assert.equal(stillRinging(null, 64), false);
+  assert.equal(stillRinging(64.45, 64.6), true);
+  assert.equal(stillRinging(64, 65), false);
 });

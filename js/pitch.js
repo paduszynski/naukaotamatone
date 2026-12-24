@@ -177,3 +177,17 @@ export function nearestOfClass(targetMidi, playedMidi) {
   while (playedMidi - m > 6) m += 12;
   return m;
 }
+
+// Does a pitch this many cents off still count as the target? The stem has no frets, so the limit
+// can be wide, but never past the midpoint to a neighbouring note (E and F are only 100 cents apart).
+// Neighbours are the natural notes plus any others the melody uses.
+export function fits(targetMidi, cents, tolerance, melody = []) {
+  const pcs = new Set([0, 2, 4, 5, 7, 9, 11, ...melody.map(m => ((m % 12) + 12) % 12)]);
+  const dir = cents < 0 ? -1 : 1;
+  let gap = 1;
+  while (gap < 12 && !pcs.has((((targetMidi + dir * gap) % 12) + 12) % 12)) gap++;
+  return Math.abs(cents) <= Math.min(tolerance, gap * 50);
+}
+
+// The note just accepted may ring on or wobble; until the pitch moves this far it is still that note
+export const stillRinging = (anchor, midi) => anchor !== null && Math.abs(midi - anchor) < 0.4;
