@@ -339,7 +339,7 @@ details summary { cursor: pointer; font-weight: 700; min-height: 2.5rem; display
 .lane .tile.cur rect, .lane .tile.on rect { stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 0 8px var(--c)); }
 .lane .tile.cur { opacity: 1; }
 .lane .tile.miss-now { animation: shake .3s; }
-@media (min-width: 700px) { .lane { min-height: 380px; } .lane .t-note { font-size: 16px; } .lane .t-syl { font-size: 11px; } }
+@media (min-width: 700px) { .lane { min-height: 560px; } .lane .t-note { font-size: 16px; } .lane .t-syl { font-size: 11px; } }
 
 .play { gap: .6rem; padding: .85rem; border: 1px solid color-mix(in srgb, var(--mint) 45%, transparent); }
 .play .big-note { min-width: 4rem; height: 4rem; font-size: 2.2rem; }

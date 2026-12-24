@@ -1,7 +1,7 @@
 // App version (bump with every change, together with sw.js CACHE) and theme switching.
 import { state } from './store.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 // Dark (warm evening) is the default look; light is an option. The instrument colour is drawn
 // from --oto variables picked by data-oto.

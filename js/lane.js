@@ -1,8 +1,8 @@
-// The melody lane: a zoomed-in drawn stem on the left and the notes flowing toward it, each tile at
-// the height of its place on the stem. While listening the lane scrolls with the music and the
+// The melody lane: the whole drawn stem on the left, to the same scale as in the tuner, and the notes
+// flowing toward it, each tile at the height of its place on the stem. While listening the lane scrolls with the music and the
 // finger shows where each note is pressed; in "Graj ze mną" it waits on the current note and a beam
 // shows the note being played, so hitting the tile is something you can see.
-import { otamatoneSVG, noteColor, stemY, setFinger, setTarget, setMouth } from './stem.js';
+import { otamatoneSVG, noteColor, stemY, setFinger, setTarget, setMouth, TAPE_LO, TAPE_HI } from './stem.js';
 import { esc } from './ui.js';
 import { tileLabel } from './music.js';
 
@@ -13,8 +13,8 @@ const STATES = ['cur', 'hit', 'miss', 'past', 'on', 'miss-now'];
 export function createLane(box, song, { onTap, lyrics = true } = {}) {
   const notes = song.notes;
   const used = [...new Set(notes.filter(n => n.midi !== null).map(n => n.midi))].sort((a, b) => a - b);
-  let lo = used.length ? used[0] - 1.3 : 58, hi = used.length ? used[used.length - 1] + 1.3 : 70;
-  if (hi - lo < 9) { const mid = (hi + lo) / 2; lo = mid - 4.5; hi = mid + 4.5; }
+  // always the whole stem; longer only for the user's own melodies that go beyond it
+  const lo = Math.min(TAPE_LO, ...used), hi = Math.max(TAPE_HI, ...used);
   const starts = [];
   let t = 0;
   notes.forEach(n => { starts.push(t); t += n.beats; });
@@ -25,7 +25,7 @@ export function createLane(box, song, { onTap, lyrics = true } = {}) {
   function draw() {
     W = box.clientWidth;
     if (!W) return;
-    H = W >= 700 ? 380 : 300;
+    H = W >= 700 ? 560 : 300;
     ppb = Math.max(W >= 700 ? 64 : 46, 34 / minBeats);
     const marks = used.map(m => ({ rel: m, label: tileLabel(noteOf(m)), cls: 'song', color: noteColor(m) }));
     const laneW = Math.max(120, W - STEM_SHOW);

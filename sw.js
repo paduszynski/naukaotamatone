@@ -2,7 +2,7 @@
 // runs one consistent version: files come from the cache first. When a new version is deployed,
 // the browser installs it in the background (all files at once); the page then switches to it at
 // the next screen change, so nobody is interrupted mid-song.
-const CACHE = 'otamatone-1.3.0';
+const CACHE = 'otamatone-1.4.0';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/env.js', './js/store.js', './js/audio.js', './js/mic.js', './js/pitch.js', './js/voice.js', './js/music.js',

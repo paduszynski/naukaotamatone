@@ -8,13 +8,11 @@ import { state, MAP_NOTES } from './store.js';
 export const NOTE_COLORS = ['#ff6b6b', '#ff8f5a', '#ffa94d', '#ffc94a', '#ffe066', '#8ce99a', '#4fdba0', '#38d9a9', '#3cc4d6', '#4dabf7', '#8d9cff', '#b197fc'];
 export const noteColor = midi => NOTE_COLORS[((Math.round(midi) % 12) + 12) % 12];
 
-// 0 at lo (tail end) … 1 at hi. A whole stem is drawn true to life: each octave takes half the length
-// of the one before, like on a string (within about 2 % of the maker's Deluxe note chart).
-// The zoomed-in lane of a melody mixes in even spacing, so that its tiles do not overlap.
+// 0 at lo (tail end) … 1 at hi. True to life everywhere: each octave takes half the length of the
+// one before, like on a string (within about 2 % of the maker's Deluxe note chart).
 export function stemFrac(rel, lo, hi) {
   const f = r => 1 - Math.pow(2, -(r - lo) / 12);
-  const even = hi - lo > 20 ? 0 : 0.45;
-  return even * (rel - lo) / (hi - lo) + (1 - even) * f(rel) / f(hi);
+  return f(rel) / f(hi);
 }
 export function relAtFrac(frac, lo, hi) {
   frac = Math.max(0, Math.min(1, frac));
