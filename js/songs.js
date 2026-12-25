@@ -74,9 +74,9 @@ export const SONGS = [
   {
     id: 'donald', level: 2, bpm: 126, title: 'Stary Donald farmę miał',
     meta: 'Melodia tradycyjna · nuty od C do A',
-    tip: 'Zaczyna się od F. Środkowa część („mu mu tu”) to same F: każde graj osobnym naciśnięciem.',
-    bars: 'F F F C | D D C:2 | A A G G | F:4 | F F F C | D D C:2 | A A G G | F:4 | F F F:2 | F F F:2 | F F F F | F:.5 F:.5 F:.5 F:.5 F F | F F F C | D D C:2 | A A G G | F:4',
-    lyrics: 'Sta- ry Do- nald far- mę miał, i- ja i- ja o! A na far- mie krów- kę miał, i- ja i- ja o! Mu mu tu, mu mu tam, tu mu, tam mu, wszę- dzie sły- chać mu mu! Sta- ry Do- nald far- mę miał, i- ja i- ja o!'
+    tip: 'Zaczyna się od F. W środkowej części („mu mu tu”) skaczesz między F a niskim C, więc przećwicz ten skok osobno.',
+    bars: 'F F F C | D D C:2 | A A G G | F:2 P:2 | F F F C | D D C:2 | A A G G | F:2 P:2 | F F F C | F F F C | F C F C | F F D C | F F F C | D D C:2 | A A G G | F:2',
+    lyrics: 'Sta- ry Do- nald far- mę miał, i- ja i- ja o! A na far- mie krów- kę miał, i- ja i- ja o! Mu mu tu i mu mu tam i tu mu, tam mu, wszę- dzie mu mu! Sta- ry Do- nald far- mę miał, i- ja i- ja o!'
   },
   {
     id: 'birthday', level: 3, bpm: 100, title: 'Happy Birthday',
