@@ -73,9 +73,9 @@ export const SONGS = [
   },
   {
     id: 'donald', level: 2, bpm: 126, title: 'Stary Donald farmę miał',
-    meta: 'Melodia tradycyjna · nuty od C do A',
-    tip: 'Zaczyna się od F. W środkowej części („mu mu tu”) skaczesz między F a niskim C, więc przećwicz ten skok osobno.',
-    bars: 'F F F C | D D C:2 | A A G G | F:2 P:2 | F F F C | D D C:2 | A A G G | F:2 P:2 | F F F C | F F F C | F C F C | F F D C | F F F C | D D C:2 | A A G G | F:2',
+    meta: 'Melodia tradycyjna · nuty od D do H',
+    tip: 'Zaczyna się od G. W środkowej części („mu mu tu”) skaczesz między G a niższym D, więc przećwicz ten skok osobno.',
+    bars: 'G G G D | E E D:2 | H H A A | G:2 P:2 | G G G D | E E D:2 | H H A A | G:2 P:2 | G G G D | G G G D | G D G D | G G E D | G G G D | E E D:2 | H H A A | G:2',
     lyrics: 'Sta- ry Do- nald far- mę miał, i- ja i- ja o! A na far- mie krów- kę miał, i- ja i- ja o! Mu mu tu i mu mu tam i tu mu, tam mu, wszę- dzie mu mu! Sta- ry Do- nald far- mę miał, i- ja i- ja o!'
   },
   {
