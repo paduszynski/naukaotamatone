@@ -26,6 +26,16 @@ test('songs stay inside the marked range G↓..G↑', () => {
   for (const s of SONGS) for (const n of parseMelody(s.bars).notes) if (n.midi !== null) assert.ok(n.midi >= 55 && n.midi <= 79, `${s.id} ${n.label}`);
 });
 
+test('every bar has the same length (the first may be a pickup, the last may be shorter)', () => {
+  for (const s of SONGS) {
+    const bars = [];
+    parseMelody(s.bars).notes.forEach(n => { bars[n.bar] = (bars[n.bar] || 0) + n.beats; });
+    const full = bars[1];
+    bars.forEach((b, i) => assert.ok(b === full || ((i === 0 || i === bars.length - 1) && b < full), `${s.id} bar ${i + 1}: ${b}`));
+    assert.ok(s.bpm >= 60 && s.bpm <= 160, s.id);
+  }
+});
+
 test('plan days point at real songs', () => {
   for (const id of Object.values(PLAN_SONGS)) assert.ok(SONGS.some(s => s.id === id), id);
 });

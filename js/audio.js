@@ -85,15 +85,16 @@ function voice(midi, c) {
 
 // One note of the given length. Returns false when the browser cannot play sound.
 // The pitch slides up into the note and the mouth opens ("ła"), like on the real thing.
+// slide: where the pitch starts, as a fraction of the note (1 = no slide).
 // sing: long notes also get vibrato (melodies only: a reference note must stay steady).
-export function tone(midi, seconds, when = 0, sing = false) {
+export function tone(midi, seconds, when = 0, sing = false, slide = 0.95) {
   const c = audio();
   if (!c) return false;
   const v = voice(midi, c);
   const hz = midiToHz(midi);
   const start = Math.max(c.currentTime + 0.01, when || 0);
   const end = start + seconds;
-  v.osc.frequency.setValueAtTime(hz * 0.95, start);
+  v.osc.frequency.setValueAtTime(hz * slide, start);
   v.osc.frequency.exponentialRampToValueAtTime(hz, start + Math.min(0.08, seconds * 0.3));
   v.filter.frequency.setValueAtTime(900, start);
   v.filter.frequency.exponentialRampToValueAtTime(OPEN, start + Math.min(0.09, seconds * 0.4));
@@ -183,10 +184,14 @@ export function playMelody(notes, bpm, { onNote, onEnd, from = 0, transpose = 0 
   const beat = 60 / bpm;
   const run = playback = { timers: [], onEnd };
   let t = c.currentTime + 0.12;
+  let prev = null;
   for (let i = from; i < notes.length; i++) {
     const n = notes[i];
     const len = n.beats * beat;
-    if (n.midi !== null) tone(n.midi + transpose, Math.max(0.08, len * 0.9), t, true);
+    // a repeated note is pressed in the same place, so it does not slide; other notes slide only a
+    // little, because a full slide on every note makes a melody sound flat
+    if (n.midi !== null) tone(n.midi + transpose, Math.max(0.08, len * 0.9), t, true, n.midi === prev ? 1 : 0.98);
+    prev = n.midi;
     const delay = (t - c.currentTime) * 1000;
     run.timers.push(setTimeout(() => { if (playback === run && onNote) onNote(i); }, delay));
     t += len;

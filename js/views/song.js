@@ -15,6 +15,8 @@ import { createLane } from '../lane.js';
 import { noteColor } from '../stem.js';
 
 const TEMPOS = [{ value: 60, label: 'Wolno' }, { value: 84, label: 'Średnio' }, { value: 112, label: 'Szybko' }];
+// The chosen tempo is relative to the song's own: "Średnio" (84) plays it at song.bpm
+const tempoOf = song => Math.round(state.prefs.tempo * (song.bpm || 84) / 84);
 const HOLD_MS = 110;       // the right note must sound this long to count
 const WRONG_MS = 320;      // a wrong note held this long counts as a mistake
 const NUDGE_MS = 450;      // holding the previous (same) note this long: remind to re-press
@@ -194,9 +196,10 @@ export default {
     if (isPlaying() && !restart) { stopMelody(); return; }
     const song = this.song;
     const from = this.playing ? this.idx : 0;
-    const ok = playMelody(song.notes, state.prefs.tempo, {
+    const bpm = tempoOf(song);
+    const ok = playMelody(song.notes, bpm, {
       from, transpose: state.map.base - 60,
-      onNote: i => { this.tiles.forEach(t => t.classList.remove('on')); this.tiles[i].classList.add('on'); this.lane.flow(i, state.prefs.tempo); this.lane.sync(this.tiles); },
+      onNote: i => { this.tiles.forEach(t => t.classList.remove('on')); this.tiles[i].classList.add('on'); this.lane.flow(i, bpm); this.lane.sync(this.tiles); },
       onEnd: () => {
         this.tiles.forEach(t => t.classList.remove('on'));
         this.lane.stopFlow();

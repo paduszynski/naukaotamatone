@@ -8,7 +8,7 @@ Aplikacja do nauki gry na Otamatone (Deluxe i zwykłym), po polsku, działająca
 
 - **Stroik** na żywo z mikrofonu: nuta (polskie nazwy, H i B), odchyłka w centach, wskazówka „w stronę główki / ogonka” i pozycja na taśmie. Dźwięki wzorcowe z opcją trzymania dźwięku. Bez mikrofonu: sprawdzanie nuty z nagrania. Dźwięki aplikacji brzmią jak Otamatone (`js/voice.js`, z pomiarów z windytan.com).
 - **Oznacz nuty na gryfie**: kreator krok po kroku. Mierzy najniższy dźwięk instrumentu, dobiera pierwsze C, a potem dla każdej nuty (F↓ … G↑) słucha i mówi „zaznacz tutaj”, gdy nuta jest czysta. Postęp zapisuje się po każdej nucie.
-- **Melodie** (14, od „Hot Cross Buns” po „Cichą noc”): odtwarzanie w trzech tempach i tryb **„Graj ze mną”**, w którym mikrofon słucha i przechodzi dalej, gdy trafisz w nutę. Powtarzaną nutę trzeba zagrać osobnym naciśnięciem. Gwiazdki, trudne miejsca na pomarańczowo, kontynuacja od miejsca przerwania.
+- **Melodie** (14, od „Hot Cross Buns” po „Cichą noc”): odtwarzanie w trzech tempach (dobranych do każdej piosenki) i tryb **„Graj ze mną”**, w którym mikrofon słucha i przechodzi dalej, gdy trafisz w nutę. Powtarzaną nutę trzeba zagrać osobnym naciśnięciem. Gwiazdki, trudne miejsca na pomarańczowo, kontynuacja od miejsca przerwania.
 - **Powtórz za mną**: aplikacja gra 1–3 nuty, a gracz powtarza je na instrumencie (zabawa na słuch, rekordy serii).
 - **Moje melodie**: edytor melodii literami albo klawiszami, z podglądem i odsłuchem; szkic zapisuje się sam.
 - **Poradnik**: pierwsze 10 minut, techniki, plan na dwa tygodnie (dni z melodią odhaczają się same), rozwiązywanie problemów.
